@@ -267,6 +267,16 @@ def page_world():
 # ---------------------------------------------------------------- page: distributions
 def page_strength():
     chapter("Big quakes are rare, and most happen close to the surface")
+
+    # Brushing and linking: quakes picked on the depth scatter (right) are highlighted in
+    # the histogram (left). The selection is read from the scatter's state from the last run,
+    # by quake id, so it stays correct even if the filters change the rows.
+    brush = st.session_state.get("depth_brush")
+    picked_ids = set()
+    if brush and brush.selection and brush.selection.points:
+        picked_ids = {p["customdata"][0] for p in brush.selection.points if p.get("customdata")}
+    picked = world[world["id"].isin(picked_ids)]
+
     left, right = st.columns(2)
 
     with left:
@@ -284,29 +294,53 @@ def page_strength():
         fig.update_traces(xbins=dict(start=4.45, end=9.05, size=0.1),
                           marker_color=MARK, marker_line=dict(color=SURFACE, width=1),
                           hovertemplate="M%{x}: %{y:,} quakes<extra></extra>")
+        if len(picked):
+            # Grey out the full set and draw the brushed quakes on top in the highlight color.
+            fig.update_traces(marker_color=MUTED, opacity=0.35, name="All quakes")
+            fig.add_trace(go.Histogram(
+                x=picked["mag"], xbins=dict(start=4.45, end=9.05, size=0.1),
+                marker=dict(color=ACCENT, line=dict(color=SURFACE, width=1)),
+                name="Selected", hovertemplate="M%{x}: %{y:,} selected<extra></extra>",
+            ))
+            fig.update_layout(barmode="overlay", showlegend=False)
         if zoom:
             fig.update_yaxes(title="Earthquakes (each gridline = 10x more)", dtick=1)
         else:
             fig.update_yaxes(title="Earthquakes", rangemode="tozero")
         st.plotly_chart(style(fig), width="stretch", config=CHART_CONFIG)
-        big = (world["mag"] >= 7).sum()
-        points(f"The typical quake (median) is **M{world['mag'].median():.1f}**. Each step up in "
-               f"magnitude is much rarer: only **{big:,}** reached M7+"
-               + ("." if zoom else ", too few to see at this scale."))
+        if len(picked):
+            points(f"**{len(picked):,}** selected quakes, shown in red. Their typical "
+                   f"magnitude is **M{picked['mag'].median():.1f}**, compared with "
+                   f"**M{world['mag'].median():.1f}** for all quakes.")
+        else:
+            big = (world["mag"] >= 7).sum()
+            points(f"The typical quake (median) is **M{world['mag'].median():.1f}**. Each step up in "
+                   f"magnitude is much rarer: only **{big:,}** reached M7+"
+                   + ("." if zoom else ", too few to see at this scale."))
 
     with right:
         fig = px.scatter(
             world, x="mag", y="depth", render_mode="webgl",
             labels={"mag": "Magnitude", "depth": "Depth (km)"},
             title="Depth vs magnitude, one dot per quake",
-            hover_name="place",
+            hover_name="place", custom_data=["id"],
         )
-        fig.update_traces(marker=dict(color=MARK, size=5, opacity=0.2))
+        fig.update_traces(marker=dict(color=MARK, size=5, opacity=0.2),
+                          selected=dict(marker=dict(color=ACCENT, opacity=0.6)),
+                          unselected=dict(marker=dict(opacity=0.08)))
         fig.update_yaxes(autorange="reversed")  # deeper = lower, like the real Earth
-        st.plotly_chart(style(fig), width="stretch", config=CHART_CONFIG)
-        deep_share = (world["depth"] > 300).mean()
-        points(f"Only **{deep_share:.0%}** start very deep (over 300 km). Darker areas are "
-               "overlapping dots.")
+        fig.update_layout(dragmode="select")  # dragging draws a selection box instead of zooming
+        st.plotly_chart(style(fig), width="stretch", config=CHART_CONFIG, key="depth_brush",
+                        on_select="rerun", selection_mode=("box", "lasso"))
+        st.caption("Drag a box on this chart to highlight those quakes in the histogram. "
+                   "Double-click to clear.")
+        if len(picked):
+            deep_share = (picked["depth"] > 300).mean()
+            points(f"Of the selected quakes, **{deep_share:.0%}** start very deep (over 300 km).")
+        else:
+            deep_share = (world["depth"] > 300).mean()
+            points(f"Only **{deep_share:.0%}** start very deep (over 300 km). Darker areas are "
+                   "overlapping dots.")
 
 
 # ---------------------------------------------------------------- page: trend
