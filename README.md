@@ -3,9 +3,9 @@
 An interactive look at four years of earthquakes (2022-2025), showing where they happen, how strong they
 usually are, which parts of the US get hit most, and what's going on under the Pacific Northwest.
 
-**Live app:** https://earthquake-explorer.onrender.com/
+**Live app:** https://earthquake-explorer-portfolio.onrender.com/
 
-[![tests](https://github.com/yukezhaoyz/earthquake-explorer/actions/workflows/tests.yml/badge.svg)](https://github.com/yukezhaoyz/earthquake-explorer/actions/workflows/tests.yml)
+[![tests](https://github.com/yukezhaoyz/earthquake-explorer-portfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/yukezhaoyz/earthquake-explorer-portfolio/actions/workflows/tests.yml)
 
 > It runs on Render's free tier, which sleeps when nobody has visited for a while. If the page
 > is blank at first, give it about 30 seconds to wake up. After that it's fast.
