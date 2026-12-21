@@ -2,11 +2,12 @@
 Look and feel: the color palette, chart styling and page CSS.
 
 Color is picked by what the data is, then checked:
-  Sequential (ordered, no midpoint): counts and magnitudes -> ColorBrewer YlGnBu.
-  Diverging (a real midpoint): months above/below a typical month -> ColorBrewer PuOr.
-  Qualitative (unordered categories): not needed, since no chart colors by category.
-  Highlight: one red for "look here", always paired with a text label. The one exception is
-  the What's next time lapse, where a new quake starts red and fades to blue as it ages.
+  One blue for data: single-series marks use MARK, and counts use a light-to-dark blue ramp
+  that ends at the same blue, so every page shares one hue.
+  Grey for context: the parts that are not the focus (unselected quakes, other cities,
+  months below typical).
+  Red for "look here", always paired with a text label. The one exception is the What's next
+  time lapse, where a new quake starts red and fades to blue as it ages.
 Every pair was checked in a color-blindness simulation and against WCAG contrast
 (4.5:1 for text, 3:1 for chart marks). The page itself is graph paper with ink text,
 so the data colors stand out.
@@ -17,11 +18,10 @@ PANEL = "#ffffff"
 GRID = "#dbe4e8"  # pale blue-grey graph-paper lines
 TEXT = "#151515"  # ink
 TEXT_2 = "#55554f"
-# ColorBrewer YlGnBu, 7 classes: light = few, dark = many. Colorblind-safe per ColorBrewer.
-RAMP = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"]
+# Single-hue blue ramp, 7 steps: light = few, dark = many. Lightness falls evenly at each step,
+# so it reads in grayscale and for every kind of color blindness.
+RAMP = ["#f1f5fb", "#d3e0f1", "#a9c3e4", "#7aa3d4", "#4b80c1", "#225ea8", "#0c2c84"]
 MARK = RAMP[5]  # single-series marks (bars, lines, dots) take a strong step of the same ramp
-# ColorBrewer PuOr, reversed so purple = fewer than typical, orange = more, with a neutral midpoint.
-DIVERGING = ["#542788", "#998ec3", "#d8daeb", "#f7f7f7", "#fee0b6", "#f1a340", "#b35806"]
 ACCENT = "#c62828"  # highlight only: reference lines, selected city, labeled quakes
 MUTED = "#8a8a85"  # context bars: quiet, but still 3:1 against the page
 # Page scrolling should scroll the page, not zoom a map the cursor happens to cross.

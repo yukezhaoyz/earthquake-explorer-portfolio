@@ -19,7 +19,7 @@ from charts import (TIMELAPSE_W, dot_size, grid_heatmap, seismogram, style_geo,
                     timelapse_html)
 from data import (CASCADIA, CITIES, PERMIAN_BOX, US_VIEWS, circle, count_grid, distance_km,
                   in_box, load_data, quakes_per_hour, short_name, simulate_many, simulate_next)
-from theme import (ACCENT, CHART_CONFIG, DIVERGING, MARK, MUTED, PAGE_CSS, PANEL, RAMP,
+from theme import (ACCENT, CHART_CONFIG, MARK, MUTED, PAGE_CSS, PANEL, RAMP,
                    SURFACE, TEXT, TEXT_2, style)
 
 st.set_page_config(page_title="Where Does the Ground Shake?", page_icon=":material/earthquake:",
@@ -377,26 +377,15 @@ def page_time():
     points("Each spike is **one large quake plus its aftershocks**, and between spikes the count "
            "barely moves.")
 
-    # Diverging data: each month compared with a typical month. Zero is a meaningful midpoint,
-    # so this is the one chart that uses a diverging palette, centered on zero.
+    # Each month compared with a typical month. Bars above the zero line already show "more",
+    # so color only repeats it in the app's own colors: blue for busier months, grey for quieter.
     monthly = subset.set_index("time").resample("MS")["id"].count()
     if len(monthly) >= 3:
         typical = monthly.median()
         diff = monthly - typical
-        # Each side is scaled to its own extreme (a two-slope scale): zero stays the neutral
-        # middle, the busiest month gets the darkest orange and the quietest the darkest
-        # purple. A symmetric scale would leave every dip pale, since the dips are much
-        # smaller than the aftershock spikes.
-        lo, hi = min(diff.min(), -1), max(diff.max(), 1)
-        mid = float(-lo / (hi - lo))
-        scale = ([[mid * k / 3, DIVERGING[k]] for k in range(4)]
-                 + [[mid + (1 - mid) * k / 3, DIVERGING[3 + k]] for k in range(1, 3)]
-                 + [[1.0, DIVERGING[6]]])
         fig = go.Figure(go.Bar(
             x=monthly.index, y=diff,
-            marker=dict(color=diff, colorscale=scale, cmin=lo, cmax=hi, line=dict(width=0),
-                        colorbar=dict(title=dict(text="vs<br>typical", font=dict(size=12)),
-                                      thickness=10, len=0.8, outlinewidth=0)),
+            marker=dict(color=[MARK if d > 0 else MUTED for d in diff], line=dict(width=0)),
             customdata=monthly.values,
             hovertemplate="%{x|%b %Y}: %{customdata:,} quakes (%{y:+,.0f} vs typical)"
                           "<extra></extra>",
@@ -566,12 +555,11 @@ def page_city():
         if len(near):
             fig.add_trace(go.Scattermap(
                 lat=near["latitude"], lon=near["longitude"], mode="markers",
-                marker=dict(size=4 + (near["mag"] - 2.5) * 4, color=near["mag"],
-                            colorscale=RAMP[4:], cmin=2.5, cmax=max(6.0, near["mag"].max()),
-                            opacity=0.85, colorbar=dict(title="Mag", thickness=10)),
+                # Same encoding as the World map: one blue, with size showing magnitude.
+                marker=dict(size=4 + (near["mag"] - 2.5) * 4, color=MARK, opacity=0.7),
                 customdata=np.stack([near["place"], near["time"].dt.strftime("%b %d, %Y"),
-                                     near["dist"].round(0)], axis=-1),
-                hovertemplate="M%{marker.color:.1f} · %{customdata[0]}<br>%{customdata[1]} · "
+                                     near["dist"].round(0), near["mag"].round(1)], axis=-1),
+                hovertemplate="M%{customdata[3]} · %{customdata[0]}<br>%{customdata[1]} · "
                               "%{customdata[2]} km away<extra></extra>",
                 showlegend=False,
             ))
@@ -583,7 +571,7 @@ def page_city():
         fig.update_layout(
             map=dict(style="carto-positron", center=dict(lat=lat, lon=lon),
                      zoom=9.6 - np.log2(radius / 10)),
-            title="Sized and colored by magnitude",
+            title="Sized by magnitude",
         )
         st.plotly_chart(style(fig, 480), width="stretch", config=CHART_CONFIG)
 
@@ -704,8 +692,8 @@ def page_takeaways():
     with st.expander("How the colors work"):
         st.markdown(
             """
-    - **Blue, light to dark** means more: more quakes, or stronger ones.
-    - **Orange vs. purple** means above or below a typical month, and pale means about normal.
+    - **Blue** is the data. On the heatmap, light to dark blue means more quakes.
+    - **Grey** is context: quieter-than-typical months, other cities, and quakes you didn't select.
     - **Red** marks the one thing to look at, and always comes with a label.
     - **On the What's next map**, a new quake starts red and fades to blue as it ages.
 
